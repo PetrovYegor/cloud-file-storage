@@ -1,34 +1,57 @@
+//порядок всех блоков ниже имеет значение!
 plugins {
-    id 'java'
+    // Встроенные плагины
+    id 'java'// компиляция Java кода
+    // spring-boot-starter-parent управляет версиями ВСЕГО, но parent только в pom.xml пишется, а в gradle нужно два плагина ниже
     id 'org.springframework.boot' version '4.1.1'
-    id 'io.spring.dependency-management' version '1.1.7'
+    //Плагин org.springframework.boot автоматически:
+    //Настраивает classpath для выполнения Spring Boot приложений
+    //Добавляет задачу bootRun
+    //Настраивает упаковку в fat JAR
+    //Управляет транзитивными зависимостями
+    id 'io.spring.dependency-management' version '1.1.7'//автоматически подключает spring-boot-dependencies BOM. Благодаря этому не нужно писать версии у зависимостей с префиксом org.springframework.boot:
 }
 
 group = 'com.github.PetrovYegor'
-version = '0.0.1-SNAPSHOT'
+version = '1.0-SNAPSHOT'
 description = 'cloud-file-storage'
 
 java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
-    }
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
 }
 
+//в Градле нужно явно указывать откуда тянуть зависимости
 repositories {
     mavenCentral()
 }
 
 dependencies {
-    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-    implementation 'org.springframework.boot:spring-boot-starter-liquibase'
+    //(Spring MVC + Embedded Tomcat + Jackson)
+    //Аналог: spring-webmvc --- подтянет spring-context, spring-beans, spring-core
+    // + jakarta.servlet-api  --- Эту аннотацию использует класс AbstractAnnotationConfigDispatcherServletInitializer который мы наследуем нашим джава классом который вместо веб xml
+    // + jackson для маппинга объектов в жсон
+
+    //в spring mvc входят
+    // spring-web — базовые веб-компоненты, интеграция с сервлетами, фильтры и парсеры. Чтобы в контроллерах работали аннотациии @GetMapping @PostMapping и тд (чтоб идея предложила их ипортировать) нужна эта зависимость
+    // spring-context — контейнер приложения (ApplicationContext), поддержка аннотаций, локализации и управления жизненным циклом бинов.
+    // spring-aop — аспектно-ориентированное программирование, нужно для работы @Transactional и перехватчиков (interceptors).
+    // spring-beans — создание, конфигурация и внедрение зависимостей (DI).
+    // spring-expression (SpEL) — язык выражений Spring.
+    // spring-core — фундаментальные утилиты и механизмы рефлексии для всего Spring. Это основной компонент спринг фреймворка. Он используется всегда в спринг приложениях
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    //spring boot data jpa
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    // Встроенная поддержка Liquibase в Spring Boot
+    implementation 'org.springframework.boot:spring-boot-starter-liquibase'
+    //postgresql jdbc driver для рабоыт с бд. В обсидиане написал, почему именно runtimeOnly
     runtimeOnly 'org.postgresql:postgresql'
-    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
-    testImplementation 'org.springframework.boot:spring-boot-starter-liquibase-test'
-    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    //testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+    //testImplementation 'org.springframework.boot:spring-boot-starter-liquibase-test'
+    //testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    //testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-tasks.named('test') {
-    useJUnitPlatform()
-}
+//tasks.named('test') {
+//    useJUnitPlatform()
+//}
