@@ -1,5 +1,7 @@
 package com.github.petrovyegor.cloudfilestorage.service;
 
+import com.github.petrovyegor.cloudfilestorage.dto.auth.SignUpRequestDto;
+import com.github.petrovyegor.cloudfilestorage.dto.auth.SignUpResponseDto;
 import com.github.petrovyegor.cloudfilestorage.model.User;
 import com.github.petrovyegor.cloudfilestorage.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,8 +21,14 @@ public class RegistrationService {
     }
 
     @Transactional
-    public void register(User user) {
+    public SignUpResponseDto register(SignUpRequestDto signUpRequestDto) {
+        //TODO проверка, что если пользователь по логину существует, то бросать кастомный UserNameAlreadyExistsException
+        //TODO добавить конвертер signUpRequestDto в User
+        //TODO добавить конвертер User в signUpResponseDto
+        User user = new User();
+        user.setUsername(signUpRequestDto.getUsername());
         user.setPassword(passwordEncodder.encode(user.getPassword()));
-        userRepository.save(user);
+        User savedUser =  userRepository.save(user);
+        return new SignUpResponseDto(savedUser.getUsername());
     }
 }
