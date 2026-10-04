@@ -22,13 +22,19 @@ public class RegistrationService {
 
     @Transactional
     public SignUpResponseDto register(SignUpRequestDto signUpRequestDto) {
-        //TODO проверка, что если пользователь по логину существует, то бросать кастомный UserNameAlreadyExistsException
-        //TODO добавить конвертер signUpRequestDto в User
-        //TODO добавить конвертер User в signUpResponseDto
-        User user = new User();
-        user.setUsername(signUpRequestDto.getUsername());
-        user.setPassword(passwordEncodder.encode(user.getPassword()));
-        User savedUser =  userRepository.save(user);
-        return new SignUpResponseDto(savedUser.getUsername());
+        try {
+            //TODO проверка, что если пользователь по логину существует, то бросать кастомный UserNameAlreadyExistsException
+            //TODO добавить конвертер signUpRequestDto в User
+            //TODO добавить конвертер User в signUpResponseDto
+            User user = new User();
+            user.setUsername(signUpRequestDto.getUsername());
+            user.setPassword(passwordEncodder.encode(signUpRequestDto.getPassword()));
+            User savedUser =  userRepository.save(user);
+
+            return new SignUpResponseDto(savedUser.getUsername());
+        } catch (Exception e){
+            System.out.println(e);
+        }
+        throw new RuntimeException();
     }
 }
