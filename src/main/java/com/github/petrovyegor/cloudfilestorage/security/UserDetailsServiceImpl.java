@@ -1,14 +1,14 @@
-package com.github.petrovyegor.cloudfilestorage.service;
+package com.github.petrovyegor.cloudfilestorage.security;
 
 import com.github.petrovyegor.cloudfilestorage.model.User;
 import com.github.petrovyegor.cloudfilestorage.repository.UserRepository;
-import com.github.petrovyegor.cloudfilestorage.security.UserDetailsImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -22,11 +22,9 @@ public class UserDetailsServiceImpl implements UserDetailsService {//Обяза�
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        Optional<User> user = userRepository.findByUsername(username);
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
 
-        if(user.isEmpty()){
-            throw new UsernameNotFoundException("User not found!");
-        }
-        return new UserDetailsImpl(user.get());
+        return new UserDetailsImpl(user.getId(), user.getUsername(), user.getPassword(), List.of());
     }
 }

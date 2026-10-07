@@ -51,9 +51,11 @@ dependencies {
     //testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     //testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     implementation("org.springframework.boot:spring-boot-starter-security")
+
+
+    ////LOMBOK
     // Поддержка Lombok во время компиляции
     compileOnly 'org.projectlombok:lombok'
-
     // Процессор аннотаций Lombok для генерации кода
     annotationProcessor 'org.projectlombok:lombok'
 
@@ -61,8 +63,20 @@ dependencies {
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
 
+    //// MapStruct
+    /*
+Spring Boot управляет версиями не для всего. Когда ты используешь плагин Spring Boot, он подключает BOM (Bill of Materials), который содержит версии для тысяч библиотек, совместимых с этой версией Boot. Именно поэтому ты можешь писать implementation 'org.springframework.boot:spring-boot-starter-web' без версии .
+MapStruct и Lombok — сторонние библиотеки. Их нет в BOM Spring Boot, поэтому для них нужно указывать версию вручную. Без этого Gradle не знает, какую именно версию скачать из репозитория.
+    * */
+    implementation 'org.mapstruct:mapstruct:1.5.5.Final'
+    annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
+
+    // Мост для Lombok + MapStruct
+    annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
+
+
     // Временно, потом удалить
-    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    //implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
     //Валидация через @Valid
     implementation 'org.springframework.boot:spring-boot-starter-validation'
 

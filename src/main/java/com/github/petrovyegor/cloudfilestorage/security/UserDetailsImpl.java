@@ -7,12 +7,19 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 public class UserDetailsImpl implements UserDetails {//обёртка над сущностью, которая имеет методы получения логина, пароля и самой сущности. Обязательно имплементирвоать интерфейс СС и методы
-    private final User user;
+    private final UUID id;//TODO потенциально лишнее поле, можно удалить потом. Кроме онструктора нигде не используется
+    private final String username;
+    private final String password;
+    private final Collection<? extends GrantedAuthority> authorities;
 
-    public UserDetailsImpl(User user){
-        this.user = user;
+    public UserDetailsImpl(UUID id, String username, String password, Collection<? extends GrantedAuthority> authorities) {
+        this.id = id;
+        this.username = username;
+        this.password = password;
+        this.authorities = authorities;
     }
 
     @Override
@@ -22,15 +29,11 @@ public class UserDetailsImpl implements UserDetails {//обёртка над с�
 
     @Override
     public @Nullable String getPassword() {
-        return this.user.getPassword();
+        return this.password;
     }
 
     @Override
     public String getUsername() {
-        return this.user.getUsername();
-    }
-
-    public User getUser(){
-        return this.user;
+        return this.username;
     }
 }
