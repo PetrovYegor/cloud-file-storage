@@ -26,7 +26,7 @@ public class UserService {
     public User createUser(SignUpRequestDto signUpRequestDto) {
         String username = signUpRequestDto.getUsername();
         try {
-            if (isUserExists(username)) {
+            if (userRepository.existsByUsername(username)) {
                 log.warn("Registration attempt with an existing username: {}", username);
                 throw new UserNameAlreadyExistsException("Username '%s' already exists".formatted(username));
             }
@@ -37,9 +37,5 @@ public class UserService {
             }
             throw new UserNameAlreadyExistsException("Username '%s' already exists".formatted(username));
         }
-    }
-
-    private boolean isUserExists(String username) {
-        return userRepository.findByUsername(username).isPresent();
     }
 }
