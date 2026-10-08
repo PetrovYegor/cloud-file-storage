@@ -37,6 +37,21 @@ public class SecurityConfig {//Главный класс по настройке
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)  // сессии создаются при логине
                 )
+                // Обработчики ошибок авторизации
+                .exceptionHandling(ex -> ex
+                        // 401 — не аутентифицирован
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setContentType("application/json");
+                            response.setStatus(401);
+                            response.getWriter().write("{\"message\": \"Unauthorized\"}");
+                        })
+
+                        // 403 — нет прав доступа
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            response.setContentType("application/json");
+                            response.setStatus(403);
+                            response.getWriter().write("{\"message\": \"Access Denied\"}");
+                        }))
                 .logout(logout -> logout.logoutUrl("/api/auth/logout")//УРЛ для пост метода
                         .logoutSuccessUrl("/api/auth/login")//куда перенаправлять после логаута
                         .invalidateHttpSession(true)//инвалидировать сессию
