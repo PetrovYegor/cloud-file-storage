@@ -38,6 +38,7 @@ public class SecurityConfig {//Главный класс по настройке
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)  // сессии создаются при логине
                 )
                 .logout(logout -> logout.logoutUrl("/api/auth/logout")//УРЛ для пост метода
+                        .logoutSuccessUrl("/api/auth/login")//куда перенаправлять после логаута
                         .invalidateHttpSession(true)//инвалидировать сессию
                         .deleteCookies("SESSION")//удалить cookie сессии
                 );
