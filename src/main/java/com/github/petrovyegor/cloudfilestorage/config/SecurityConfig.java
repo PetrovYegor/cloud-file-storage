@@ -1,5 +1,6 @@
 package com.github.petrovyegor.cloudfilestorage.config;
 
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -51,14 +52,21 @@ public class SecurityConfig {//Главный класс по настройке
                             response.setContentType("application/json");
                             response.setStatus(403);
                             response.getWriter().write("{\"message\": \"Access Denied\"}");
-                        }))
-                .logout(logout -> logout.logoutUrl("/api/auth/logout")//УРЛ для пост метода
-                        .logoutSuccessUrl("/api/auth/login")//куда перенаправлять после логаута
-                        .invalidateHttpSession(true)//инвалидировать сессию
-                        .deleteCookies("SESSION")//удалить cookie сессии
-                );
+                        }));
+                //закомментил этот блок, т.к. сделал обработку логаута в контроллере
+//                .logout(logout -> logout
+//                        .logoutUrl("/api/auth/sign-out")//УРЛ для пост метода
+//                        .logoutSuccessHandler((request, response, authentication) -> {
+//                                    response.setStatus(HttpServletResponse.SC_NO_CONTENT);
+//                                }
+//                        )
+//                        //.logoutSuccessUrl("/api/auth/sign-in")//куда перенаправлять после логаута
+//                        //.logoutSuccessUrl("/error")//куда перенаправлять после логаута
+//                        .invalidateHttpSession(true)//инвалидировать сессию
+//                        .deleteCookies("SESSION")//удалить cookie сессии
+//                );
         /*
-Что произойдёт при POST /api/auth/logout
+Что произойдёт при POST /api/auth/sign-out
 Spring Security автоматически выполнит:
 Инвалидацию HTTP-сессии — SecurityContextLogoutHandler уничтожит сессию, и Spring Session JDBC удалит запись из SPRING_SESSION .
 Очистку SecurityContext — контекст станет пустым .
