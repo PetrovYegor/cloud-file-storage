@@ -35,8 +35,16 @@ public class AuthController {
     //@Valid	Запускает валидацию (@NotBlank, @Size и т.д.)
     //@RequestBody Превращает JSON-тело запроса в Java-объект
     //@ResponseStatus Задаёт HTTP-статус по умолчанию для метода
-    public ResponseEntity<SignUpResponseDto> processSignUp(@Valid @RequestBody SignUpRequestDto signUpRequestDto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(authService.signUp(signUpRequestDto));
+    public ResponseEntity<SignUpResponseDto> processSignUp(@Valid @RequestBody SignUpRequestDto signUpRequestDto
+    , HttpServletRequest request, HttpServletResponse response) {
+        SignUpResponseDto signUpResponseDto = authService.signUp(signUpRequestDto);
+
+        //вход после регистрации, чтобы отдельно не пришлось дёргать ручку /sign-in
+        SignInRequestDto signInRequestDto = new SignInRequestDto(signUpRequestDto.getUsername(), signUpRequestDto.getPassword());
+        Authentication auth = authService.signIn(signInRequestDto);
+        createAndSaveContext(auth, request, response);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(signUpResponseDto);
     }
 
     @PostMapping("/sign-in")
@@ -44,23 +52,7 @@ public class AuthController {
             , HttpServletRequest request, HttpServletResponse response) {
         Authentication auth = authService.signIn(signInRequestDto);
 
-        // Создаём контекст и кладём в него аутентификацию
-        SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(auth);
-        SecurityContextHolder.setContext(context);
-/*
-SecurityContextHolder и securityContextRepository - это два разных хранилища с разным временем жизни.
-SecurityContextHolder.setContext(context) — кладёт контекст в ThreadLocal. Он живёт только пока обрабатывается текущий HTTP-запрос, то есть миллисекунды. После того как Tomcat вернул ответ, поток уходит обратно в пул, и контекст из ThreadLocal исчезает.
-securityContextRepository.saveContext(context, request, response) — кладёт контекст в HttpSession (а Spring Session JDBC сохраняет её в БД). Он живёт между запросами, пока сессия не истечёт или её не инвалидируют.
-
-setContext нужен, чтобы внутри этого же запроса (например, в логах, в других бинах, которые дёрнут SecurityContextHolder) Spring Security видел, кто аутентифицирован.
-saveContext нужен, чтобы следующий запрос с той же cookie SESSION снова получил аутентификацию. Без него SecurityContext умрёт вместе с потоком, и следующий запрос придёт анонимным.
-Аналогия: setContext — это «положить документ на стол, пока работаешь». saveContext — это «убрать документ в сейф, чтобы он был там и завтра».
-* */
-
-
-        // ЯВНО сохраняем в сессию — без этого следующий запрос будет анонимным
-        securityContextRepository.saveContext(context, request, response);//Спринг перехватит создание сессии, создаст в служебных таблицах запись. После signIn будет кука SESSION, которая хранит закодированную в BASE64 ид сессии
+        SecurityContext context =  createAndSaveContext(auth, request, response);
 
         return ResponseEntity.ok(new SignInResponseDto(context.getAuthentication().getName()));
     }
@@ -92,5 +84,24 @@ clearContext() очищает ThreadLocal — то есть убирает Secur
         cookie.setMaxAge(0);
         response.addCookie(cookie);
         return ResponseEntity.noContent().build();
+    }
+
+    private SecurityContext createAndSaveContext(Authentication auth, HttpServletRequest request, HttpServletResponse response){
+        // Создаём контекст и кладём в него аутентификацию
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(auth);
+        SecurityContextHolder.setContext(context);
+/*
+SecurityContextHolder и securityContextRepository - это два разных хранилища с разным временем жизни.
+SecurityContextHolder.setContext(context) — кладёт контекст в ThreadLocal. Он живёт только пока обрабатывается текущий HTTP-запрос, то есть миллисекунды. После того как Tomcat вернул ответ, поток уходит обратно в пул, и контекст из ThreadLocal исчезает.
+securityContextRepository.saveContext(context, request, response) — кладёт контекст в HttpSession (а Spring Session JDBC сохраняет её в БД). Он живёт между запросами, пока сессия не истечёт или её не инвалидируют.
+
+setContext нужен, чтобы внутри этого же запроса (например, в логах, в других бинах, которые дёрнут SecurityContextHolder) Spring Security видел, кто аутентифицирован.
+saveContext нужен, чтобы следующий запрос с той же cookie SESSION снова получил аутентификацию. Без него SecurityContext умрёт вместе с потоком, и следующий запрос придёт анонимным.
+Аналогия: setContext — это «положить документ на стол, пока работаешь». saveContext — это «убрать документ в сейф, чтобы он был там и завтра».
+* */
+        // ЯВНО сохраняем в сессию — без этого следующий запрос будет анонимным
+        securityContextRepository.saveContext(context, request, response);//Спринг перехватит создание сессии, создаст в служебных таблицах запись. После signIn будет кука SESSION, которая хранит закодированную в BASE64 ид сессии
+        return context;
     }
 }
