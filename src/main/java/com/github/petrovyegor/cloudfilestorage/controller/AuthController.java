@@ -19,6 +19,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController//Контроллер, возвращающий данные (JSON), а не view
 @RequestMapping("api/auth")//Базовый путь для всего контроллера
 public class AuthController {
@@ -58,9 +60,10 @@ public class AuthController {
     }
 
     @PostMapping("/sign-out")
-    public ResponseEntity<Void> processSignOut(HttpServletRequest request, HttpServletResponse response){
+    public ResponseEntity<Map<String, String>> processSignOut(HttpServletRequest request, HttpServletResponse response){
         if (!authService.isAuthenticated()){
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();//вовзращается 401 код
+            //return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();//вовзращается 401 код
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Unauthorized"));//вовзращается 401 код и жсон с ответом
         }
 
         //получить сессию из реквеста
