@@ -5,6 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -18,7 +20,7 @@ import java.util.Map;
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
-    //400 HttpStatus.BAD_REQUEST неверный JSON.
+    //400 HttpStatus.BAD_REQUEST неверный JSON, ошибка в синтаксисе или не хватает/лишнее поле
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, String>> handleInvalidJson(HttpMessageNotReadableException ex) {
         log.warn("Invalid JSON format: {}", ex.getMessage(), ex);
@@ -34,10 +36,14 @@ public class GlobalExceptionHandler {
         }
         log.warn("Validation failed: {}", fieldErrors);
 
-        Map<String, Object> body = new HashMap<>();
-        body.put("message", fieldErrors);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", fieldErrors));
+    }
 
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+    //401 HttpStatus.UNAUTHORIZED логин не существует, либо пароль не подходит
+    @ExceptionHandler(BadCredentialsException.class)//Сервис UserDetailsServiceImpl бросает UsernameNotFoundException, но оно оборачивается в BadCredentialsException
+    public ResponseEntity<Map<String, Object>> handleUsernameNotFoundExceptions(BadCredentialsException ex) {
+        log.warn("Login does not exist: {}", ex.getMessage(), ex);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Incorrect username or password"));
     }
 
     //404 HttpStatus.NOT_FOUND  Ресурс не найден в базе данных. NoResourceFoundException

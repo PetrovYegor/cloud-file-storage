@@ -84,8 +84,44 @@ MapStruct и Lombok — сторонние библиотеки. Их нет в 
     // Пока хранится будут в постгресе, потом вынесу в редис
     implementation("org.springframework.session:spring-session-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
-}
 
-//tasks.named('test') {
-//    useJUnitPlatform()
-//}
+    //// Тестирование
+    //основной стартер. даёт 	JUnit 5, AssertJ, Mockito, Spring TestContext framework (именно он даёт работу @SpringBootTest), Jackson для JSON
+    //без неё не будет Не заведётся @SpringBootTest, не будет AssertJ/Mockito, не будет автоконфигурации ObjectMapper
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    //зависимость даёт @AutoConfigureMockMvc и бин MockMvc
+    //без неё Не инжектится MockMvc, придётся поднимать реальный сервер и ходить через RestTemplate/WebTestClient
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    //зависимость даёт Ядро: классы GenericContainer, управление Docker из Java
+    //без неё Вообще никаких контейнеров не поднять
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    //зависимость даёт Аннотации @Testcontainers и @Container — автоматический старт/стоп контейнеров в рамках жизненного цикла JUnit 5
+    //Без неё Придётся вручную стартовать/останавливать контейнер в @BeforeAll/@AfterAll
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+    //зависимость даёт Готовый класс PostgreSQLContainer с liveness-check, готовыми getJdbcUrl()/getUsername()/getPassword()
+    //без неё Придётся вручную через GenericContainer настраивать образ postgres, порт, проверку готовности — больно и хрупко
+    testImplementation 'org.testcontainers:testcontainers-postgresql'//→ «как запустить PostgreSQL в Docker».
+
+    //вероятно удалить
+    //зависимость даёт Утилиты для работы с Security в тестах: SecurityMockMvcRequestPostProcessors (csrf(), user()), SecurityMockMvcResultMatchers
+    //без неё Если у вас CSRF включён для form-login — не получится просто отключить/подставить его в запросе; сложнее тестировать защищённые эндпоинты "от имени" пользователя
+    //testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+
+
+    /*
+runtimeOnly 'org.postgresql:postgresql' — это JDBC-драйвер, который нужен приложению (и тестам) для подключения к базе данных.
+Testcontainers-модуль testcontainers-postgresql — это библиотека для управления Docker-контейнером, а не драйвер. Официальная документация Testcontainers прямо предупреждает: добавление модуля не подтягивает драйвер автоматически, его нужно подключать отдельно .
+То есть у них разные задачи:
+org.postgresql:postgresql → «как подключиться к PostgreSQL».
+org.testcontainers:testcontainers-postgresql → «как запустить PostgreSQL в Docker».
+Они работают вместе, а не вместо друг друга.
+    * */
+
+
+
+
+}
+//строка говорит Gradle: «запускай тесты через JUnit Platform (JUnit 5)», а не в старом формате JUnit 4,
+tasks.named('test') {
+    useJUnitPlatform()
+}
