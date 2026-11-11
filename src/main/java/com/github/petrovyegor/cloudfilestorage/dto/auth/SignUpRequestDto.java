@@ -15,6 +15,6 @@ public class SignUpRequestDto {//это дто используется в sign-
     )
     private final String username;
     @NotBlank(message = "Password should not be empty")//проверил
-    @Size(min = 4, max = 20, message = "The password must be between 4 and 20 characters.")//проверил
+    @Size(min = 4, max = 20, message = "The password must be between 4 and 20 characters")//проверил
     private final String password;
 }
