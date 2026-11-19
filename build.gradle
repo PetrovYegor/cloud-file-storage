@@ -118,7 +118,10 @@ org.testcontainers:testcontainers-postgresql → «как запустить Pos
     * */
 
 
-
+    //// MinIO, зависимость предоставить возможность использовать бины MinioClient и MinioProperties в файле MinioBucketInitializer и в сервисе
+    implementation("io.minio:minio:8.5.17")
+    // Apache Tika: определяет тип файла по содержимому, а не по заголовку от клиента
+    implementation 'org.apache.tika:tika-core:2.9.2'
 
 }
 //строка говорит Gradle: «запускай тесты через JUnit Platform (JUnit 5)», а не в старом формате JUnit 4,
