@@ -1,3 +1,4 @@
+--changeset yegor:001-create-stored-file
 CREATE TABLE Users (
                        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                        username varchar(30) NOT NULL,
@@ -32,3 +33,26 @@ CREATE TABLE SPRING_SESSION_ATTRIBUTES (
                                            CONSTRAINT SPRING_SESSION_ATTRIBUTES_FK FOREIGN KEY (SESSION_PRIMARY_ID) REFERENCES
                                                SPRING_SESSION(PRIMARY_ID) ON DELETE CASCADE
 );
+
+--liquibase formatted sql
+-- Обязательная первая строка: без неё Liquibase не разберёт файл как миграцию
+
+--changeset yegor:001-create-stored-file
+-- --changeset автор:идентификатор
+-- Пара автор и идентификатор однозначно обозначает изменение в журнале Liquibase.
+-- Автор может быть любым именем, главное не менять его после первого запуска.
+
+CREATE TABLE stored_file (
+                             id            UUID PRIMARY KEY,
+                             owner_id      UUID          NOT NULL,
+                             original_name VARCHAR(255)  NOT NULL,
+                             content_type  VARCHAR(127)  NOT NULL,
+                             size_bytes    BIGINT        NOT NULL,
+                             object_key    VARCHAR(512)  NOT NULL UNIQUE,
+                             created_at    TIMESTAMPTZ   NOT NULL
+);
+
+CREATE INDEX idx_stored_file_owner ON stored_file (owner_id);
+
+--rollback DROP TABLE stored_file;
+-- Команда отката. Используется только при ручном откате через Liquibase, при обычном запуске не выполняется.

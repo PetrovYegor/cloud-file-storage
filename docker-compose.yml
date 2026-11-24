@@ -3,33 +3,33 @@ services:
     image: postgres:16-alpine
     container_name: app-db-postgres
     environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER:?Set DB_USER in .env} # Если переменная DB_USER есть в .env, Compose подставит её значение. Если её нет или она пустая, ошибка появится при выполнении команды docker compose (например, up, config, ps), ещё до запуска контейнеров. Приложение Spring Boot на это не влияет: проверка выполняется Docker Compose, а не Java-кодом.
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      POSTGRES_DB: ${DB_NAME:?Set DB_NAME in .env}
     ports:
-      - "5434:5432"   # HOST:CONTAINER, порт хоста:порт контейнера
+      - "127.0.0.1:5434:5432"   # доступ к БД только с этого компьютера, # HOST:CONTAINER, порт хоста:порт контейнера
     volumes:
       - pg_data:/var/lib/postgresql/data # данные БД в named volume, переживают перезапуск
-
+    restart: unless-stopped # unless-stopped перезапускает контейнер, если он упал или если перезапустился сам Docker (например, после перезагрузки Windows). Контейнер не запускается заново только тогда, когда вы остановили его вручную командой docker compose stop или docker compose down. Для локальной разработки строка необязательна: без неё после перезагрузки компьютера контейнеры придётся запускать вручную командой docker compose up -d.
 
   # MinIO. Приложение подключается по http://localhost:9000
+  # ВАЖНО, убрать пароли и ссылки в .env файл
   minio:
     image: cgr.dev/chainguard/minio@sha256:68aab277f9748c7c3eb85f178744adba1655c8e33a86987b22d2879ca507c332  # образ MinIO
-#    image: quay.io/minio/minio:RELEASE.2025-07-23T15-54-02Z
     container_name: app-minio
     command: server /data --console-address ":9001"
     # server                    — подкоманда запуска сервера хранилища
     # /data                     — каталог внутри контейнера, куда MinIO пишет данные (сюда монтируется том)
     # --console-address ":9001" — порт веб-консоли. Без флага порт будет случайным
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env}
       # Логин администратора (он же access key). Минимум 3 символа.
       # ${VAR:-default}: берётся переменная VAR из окружения или файла .env, иначе значение после :-
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
       # Пароль администратора (он же secret key). Минимум 8 символов.
     ports:
-      - "9000:9000"   # S3 API. Сюда обращается приложение и клиенты
-      - "9001:9001"   # веб-консоль (см. раздел 3.2)
+      - "127.0.0.1:9000:9000"   # S3 API только для локальных подключений
+      - "127.0.0.1:9001:9001"   # веб-консоль только для локального браузера
     volumes:
       - minio_data:/data   # данные объектов в named volume. Без тома файлы исчезнут вместе с контейнером
     restart: unless-stopped  # перезапуск после сбоя и после перезагрузки Docker, кроме ручной остановки
