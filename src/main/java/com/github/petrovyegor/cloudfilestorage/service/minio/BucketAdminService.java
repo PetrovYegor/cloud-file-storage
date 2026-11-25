@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
-public class BucketAdminService {
+public class BucketAdminService {//возможно класс не нужен и его можно удалить
     private final MinioClient client;
 
     public BucketAdminService(MinioClient client) {

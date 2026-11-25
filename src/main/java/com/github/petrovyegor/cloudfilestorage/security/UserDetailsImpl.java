@@ -1,6 +1,5 @@
 package com.github.petrovyegor.cloudfilestorage.security;
 
-import com.github.petrovyegor.cloudfilestorage.model.User;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -9,6 +8,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
+//методы из этого класса будут доступны у объекта Authentication, который получаем из ecurityContextHolder.getContext().getAuthentication()
 public class UserDetailsImpl implements UserDetails {//обёртка над сущностью, которая имеет методы получения логина, пароля и самой сущности. Обязательно имплементирвоать интерфейс СС и методы
     private final UUID id;//TODO потенциально лишнее поле, можно удалить потом. Кроме онструктора нигде не используется
     private final String username;
