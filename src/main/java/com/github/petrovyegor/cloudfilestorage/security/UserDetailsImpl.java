@@ -10,13 +10,19 @@ import java.util.UUID;
 
 //методы из этого класса будут доступны у объекта Authentication, который получаем из ecurityContextHolder.getContext().getAuthentication()
 public class UserDetailsImpl implements UserDetails {//обёртка над сущностью, которая имеет методы получения логина, пароля и самой сущности. Обязательно имплементирвоать интерфейс СС и методы
-    private final UUID id;//TODO потенциально лишнее поле, можно удалить потом. Кроме онструктора нигде не используется
+    //private final UUID id;//TODO потенциально лишнее поле, можно удалить потом. Кроме онструктора нигде не используется
     private final String username;
     private final String password;
     private final Collection<? extends GrantedAuthority> authorities;
 
-    public UserDetailsImpl(UUID id, String username, String password, Collection<? extends GrantedAuthority> authorities) {
-        this.id = id;
+//    public UserDetailsImpl(UUID id, String username, String password, Collection<? extends GrantedAuthority> authorities) {
+//        this.id = id;
+//        this.username = username;
+//        this.password = password;
+//        this.authorities = authorities;
+//    }
+
+    public UserDetailsImpl(String username, String password, Collection<? extends GrantedAuthority> authorities) {
         this.username = username;
         this.password = password;
         this.authorities = authorities;
