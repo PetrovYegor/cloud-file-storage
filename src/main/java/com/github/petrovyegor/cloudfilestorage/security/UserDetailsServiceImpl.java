@@ -25,7 +25,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {//Обяза�
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
 
-        //return new UserDetailsImpl(user.getId(), user.getUsername(), user.getPassword(), List.of());
-        return new UserDetailsImpl(user.getUsername(), user.getPassword(), List.of());
+        return new UserDetailsImpl(user.getId(), user.getUsername(), user.getPassword(), List.of());
+        //return new UserDetailsImpl(user.getUsername(), user.getPassword(), List.of());
     }
 }

@@ -1,10 +1,19 @@
 package com.github.petrovyegor.cloudfilestorage.controller;
 
+import com.github.petrovyegor.cloudfilestorage.dto.CurrentUserResponseDto;
+import com.github.petrovyegor.cloudfilestorage.dto.TestDto;
+import com.github.petrovyegor.cloudfilestorage.security.UserDetailsImpl;
+import com.github.petrovyegor.cloudfilestorage.util.PathResolver;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController//Контроллер, возвращающий данные (JSON), а не view
-@RequestMapping("api")//Базовый путь для всего контроллера
+@RequestMapping("api/resource")//Базовый путь для всего контроллера
 public class ResourceController {
 
 /*
@@ -26,7 +35,14 @@ GET /resource?path=$path
 500 - неизвестная ошибка
 
  */
-
+    @GetMapping()//если в аннотации оставить пустоту, то запрос вида localhost:8080/api/resource?path=test попадёт в метод. А если добавить в скобки ("/"), то запрос не попадёт, потому что он будет ожидать на конце запроса слеш, т.е. localhost:8080/api/resource?path=test/
+    //Раньше в Spring по умолчанию было включено свойство useTrailingSlashMatch, которое позволяло маппингу /users соответствовать и запросу /users, и /users/ . Однако начиная с Spring Framework 6.0 это поведение было признано устаревшим и отключено по умолчанию
+    public ResponseEntity<TestDto> getResourceInfo(@RequestParam("path") String resourcePath, @AuthenticationPrincipal UserDetailsImpl user){//Про аннотацию @AuthenticationPrincipal можно почитать в обсидиане "Немного про Principal и как с ним работать"
+        String rootPath = PathResolver.ownerPrefix(user.getId());
+        String fullPath = PathResolver.getFullPath(resourcePath, user.getId());
+        TestDto t = new TestDto(rootPath,fullPath);
+        return ResponseEntity.ok(t);
+    }
 /*
 ------------------------
 Удаление ресурса
