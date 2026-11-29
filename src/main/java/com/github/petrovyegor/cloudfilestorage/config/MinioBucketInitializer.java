@@ -1,6 +1,6 @@
 package com.github.petrovyegor.cloudfilestorage.config;
 
-import com.github.petrovyegor.cloudfilestorage.dto.minio.MinioProperties;
+import com.github.petrovyegor.cloudfilestorage.dto.MinioProperties;
 import io.minio.BucketExistsArgs;
 
 import io.minio.MakeBucketArgs;

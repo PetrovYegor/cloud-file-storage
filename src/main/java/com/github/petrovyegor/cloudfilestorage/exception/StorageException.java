@@ -1,4 +1,4 @@
-package com.github.petrovyegor.cloudfilestorage.exception.minio;
+package com.github.petrovyegor.cloudfilestorage.exception;
 
 public class StorageException extends RuntimeException {
     public StorageException(String message, Throwable cause) {

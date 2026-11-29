@@ -1,6 +1,6 @@
 package com.github.petrovyegor.cloudfilestorage.config;
 
-import com.github.petrovyegor.cloudfilestorage.dto.minio.MinioProperties;
+import com.github.petrovyegor.cloudfilestorage.dto.MinioProperties;
 import io.minio.MinioClient;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;

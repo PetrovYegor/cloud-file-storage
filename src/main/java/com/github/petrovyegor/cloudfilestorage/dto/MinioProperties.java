@@ -1,4 +1,4 @@
-package com.github.petrovyegor.cloudfilestorage.dto.minio;
+package com.github.petrovyegor.cloudfilestorage.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

@@ -1,48 +1,47 @@
 package com.github.petrovyegor.cloudfilestorage.controller;
 
-import com.github.petrovyegor.cloudfilestorage.dto.CurrentUserResponseDto;
 import com.github.petrovyegor.cloudfilestorage.dto.TestDto;
+import com.github.petrovyegor.cloudfilestorage.model.ResourcePath;
 import com.github.petrovyegor.cloudfilestorage.security.UserDetailsImpl;
-import com.github.petrovyegor.cloudfilestorage.util.PathResolver;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController//Контроллер, возвращающий данные (JSON), а не view
 @RequestMapping("api/resource")//Базовый путь для всего контроллера
 public class ResourceController {
 
-/*
-Получение информации о ресурсе
-GET /resource?path=$path
-Для всех запросов ниже, параметр path - полный путь к ресурсу в url-encoded формате. Путь к папке должен заканчиваться на /. Это необходимо, чтобы отличить папку и файл с одинаковым названием, которые могут сосуществовать вместе в одной корневой директории.
-Ответ в случае успеха: 200 OK со следующим телом (application/json):
+    /*
+    Получение информации о ресурсе
+    GET /resource?path=$path
+    Для всех запросов ниже, параметр path - полный путь к ресурсу в url-encoded формате. Путь к папке должен заканчиваться на /. Это необходимо, чтобы отличить папку и файл с одинаковым названием, которые могут сосуществовать вместе в одной корневой директории.
+    Ответ в случае успеха: 200 OK со следующим телом (application/json):
 
-{
-  "path": "folder1/folder2/", // путь к папке, в которой лежит ресурс
-  "name": "file.txt",
-  "size": 123, // размер файла в байтах. Если ресурс - папка, это поле отсутствует
-  "type": "FILE" // DIRECTORY или FILE
-}
-Коды ошибок:
-400 - невалидный или отсутствующий путь
-401 - пользователь не авторизован
-404 - ресурс не найден
-500 - неизвестная ошибка
-
- */
-    @GetMapping()//если в аннотации оставить пустоту, то запрос вида localhost:8080/api/resource?path=test попадёт в метод. А если добавить в скобки ("/"), то запрос не попадёт, потому что он будет ожидать на конце запроса слеш, т.е. localhost:8080/api/resource?path=test/
-    //Раньше в Spring по умолчанию было включено свойство useTrailingSlashMatch, которое позволяло маппингу /users соответствовать и запросу /users, и /users/ . Однако начиная с Spring Framework 6.0 это поведение было признано устаревшим и отключено по умолчанию
-    public ResponseEntity<TestDto> getResourceInfo(@RequestParam("path") String resourcePath, @AuthenticationPrincipal UserDetailsImpl user){//Про аннотацию @AuthenticationPrincipal можно почитать в обсидиане "Немного про Principal и как с ним работать"
-        String rootPath = PathResolver.ownerPrefix(user.getId());
-        String fullPath = PathResolver.getFullPath(resourcePath, user.getId());
-        TestDto t = new TestDto(rootPath,fullPath);
-        return ResponseEntity.ok(t);
+    {
+      "path": "folder1/folder2/", // путь к папке, в которой лежит ресурс
+      "name": "file.txt",
+      "size": 123, // размер файла в байтах. Если ресурс - папка, это поле отсутствует
+      "type": "FILE" // DIRECTORY или FILE
     }
+    Коды ошибок:
+    400 - невалидный или отсутствующий путь
+    401 - пользователь не авторизован
+    404 - ресурс не найден
+    500 - неизвестная ошибка
+
+     */
+//    @GetMapping()//если в аннотации оставить пустоту, то запрос вида localhost:8080/api/resource?path=test попадёт в метод. А если добавить в скобки ("/"), то запрос не попадёт, потому что он будет ожидать на конце запроса слеш, т.е. localhost:8080/api/resource?path=test/
+//    //Раньше в Spring по умолчанию было включено свойство useTrailingSlashMatch, которое позволяло маппингу /users соответствовать и запросу /users, и /users/ . Однако начиная с Spring Framework 6.0 это поведение было признано устаревшим и отключено по умолчанию
+//    public ResponseEntity<TestDto> getResourceInfo(@RequestParam("path") String resourcePath, @AuthenticationPrincipal UserDetailsImpl user){//Про аннотацию @AuthenticationPrincipal можно почитать в обсидиане "Немного про Principal и как с ним работать"
+//        String rootPath = PathResolver.ownerPrefix(user.getId());
+//        String fullPath = PathResolver.getFullPath(resourcePath, user.getId());
+//        TestDto t = new TestDto(rootPath,fullPath);
+//        return ResponseEntity.ok(t);
+//    }
 /*
 ------------------------
 Удаление ресурса
@@ -136,6 +135,24 @@ GET параметр path - путь к папке, в которую мы за�
 500 - неизвестная ошибка
 
  */
+    @PostMapping()
+    public ResponseEntity<TestDto> upload(@RequestParam("path") String urlPath
+            , @RequestParam("file") MultipartFile file
+            , @AuthenticationPrincipal UserDetailsImpl user) {
+        //String contentType = file.getContentType(); // браузер уже определил тип пока закомменчу, можно сохранить тип из запроса в бд минио
+//пост метод, который должен по идее запихнуть
+// мультипарт
+// , контент тайп
+// , путь и мб что-то ещё в какое-то дто
+        ResourcePath resourcePath = ResourcePath.parseUserDirectory(user.getId(),urlPath);
+        TestDto t = new TestDto(resourcePath.getFullPath(), resourcePath.getType());
+        ResponseEntity.ok(t);
+        int a = 123;
+
+
+        return null;
+    }
+
 /*
 --------------------------------------
 Папки

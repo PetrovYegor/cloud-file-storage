@@ -1,4 +1,4 @@
-package com.github.petrovyegor.cloudfilestorage.service.minio;
+package com.github.petrovyegor.cloudfilestorage.service;
 
 import io.minio.MinioClient;
 import io.minio.RemoveBucketArgs;
