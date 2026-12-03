@@ -2,16 +2,21 @@ package com.github.petrovyegor.cloudfilestorage.repository;
 
 import com.github.petrovyegor.cloudfilestorage.dto.MinioProperties;
 import com.github.petrovyegor.cloudfilestorage.exception.StorageException;
+import com.github.petrovyegor.cloudfilestorage.model.ResourceMetadata;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
-import org.springframework.stereotype.Service;
+import io.minio.StatObjectArgs;
+import io.minio.StatObjectResponse;
+import io.minio.errors.ErrorResponseException;
+import org.springframework.stereotype.Component;
 
 import java.io.InputStream;
+import java.util.Optional;
 
 /*
 ResourceService. Адаптер: реализация ObjectStorage через MinIO SDK. Здесь известны бакет, MinioClient и коды ошибок MinIO вроде NoSuchKey. Он переводит их в понятия приложения: Optional, ObjectInfo, StorageException. Без адаптера классы SDK попали бы в сервис.
 */
-@Service
+@Component
 public class MinioObjectStorage implements ObjectStorage {
     private final MinioClient client;
     private final String bucket;
@@ -27,7 +32,7 @@ public class MinioObjectStorage implements ObjectStorage {
 
     @Override
     //почему использую objectSize -1 смотреть в обсидиане "Загрузка файлов putObject, аргументы -1 и тд"
-    public void put(String path, InputStream inputStream, String contentType) {
+    public void put(String path, InputStream inputStream, long size) {
         // Upload unknown sized input stream.
         //MediaType.
         try {
@@ -35,8 +40,8 @@ public class MinioObjectStorage implements ObjectStorage {
                     PutObjectArgs.builder()
                             .bucket(bucket)
                             .object(path) // полный ключ, например user-{id}-files/docs/test.txt
-                            .stream(inputStream, UNKNOWN_SIZE, PART_SIZE_10_MIB)
-                            .contentType(contentType)// MIME-тип, хранится как метаданные объекта
+                            .stream(inputStream, size, PART_SIZE_10_MIB)
+                            //.contentType(contentType)// MIME-тип, хранится как метаданные объекта
                             .build());
         } catch (Exception e) {
             throw new StorageException("Failed to save object " + path, e);
@@ -78,16 +83,31 @@ public class MinioObjectStorage implements ObjectStorage {
 //            throw new StorageException("Object reading error " + path, e);
 //        }
 //    }
-//
+
+    //
+
+    @Override
+    public Optional<ResourceMetadata> getObjectMetaData(String path) {
+        try {
+            StatObjectResponse response = client.statObject(StatObjectArgs.builder()
+                    .bucket(bucket)
+                    .object(path)
+                    .build());
+            return Optional.of(new ResourceMetadata(response.size(), response.contentType(), response.etag()));
+        } catch (Exception e) {
+            throw new StorageException("Metadata error " + path, e);
+        }
+    }
+
 //    // 3. МЕТАДАННЫЕ (без скачивания тела)
 //    @Override
-//    public Optional<ResourceMetadata> getObjectMetaData(String path) {
+//    public Optional<com.github.petrovyegor.cloudfilestorage.model.ResourceMetadata> getObjectMetaData(String path) {
 //        try {
 //            StatObjectResponse response = client.statObject(StatObjectArgs.builder()
 //                    .bucket(bucket) //бакет
 //                    .object(path) //ключ объекта
 //                    .build());
-//            return Optional.of(new ResourceMetadata(response.size(), response.contentType(), response.etag()));
+//            return Optional.of(new com.github.petrovyegor.cloudfilestorage.model.ResourceMetadata(response.size(), response.contentType(), response.etag()));
 //        } catch (ErrorResponseException e) {
 //            if (isNotFound(e)) {
 //                return Optional.empty();

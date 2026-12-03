@@ -1,17 +1,28 @@
 package com.github.petrovyegor.cloudfilestorage.controller;
 
+import com.github.petrovyegor.cloudfilestorage.dto.ResourceUploadRequestDto;
 import com.github.petrovyegor.cloudfilestorage.dto.TestDto;
 import com.github.petrovyegor.cloudfilestorage.model.ResourcePath;
-import com.github.petrovyegor.cloudfilestorage.model.ResourceType;
 import com.github.petrovyegor.cloudfilestorage.security.UserDetailsImpl;
+import com.github.petrovyegor.cloudfilestorage.service.ResourceService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController//Контроллер, возвращающий данные (JSON), а не view
 @RequestMapping("api/resource")//Базовый путь для всего контроллера
 public class ResourceController {
+    private final ResourceService resourceService;
+
+    @Autowired
+    public ResourceController(ResourceService resourceService) {
+        this.resourceService = resourceService;
+    }
 
     /*
     Получение информации о ресурсе
@@ -133,27 +144,21 @@ GET параметр path - путь к папке, в которую мы за�
 500 - неизвестная ошибка
 
  */
-    //@PostMapping()
-    @GetMapping()
+    @PostMapping()
     public ResponseEntity<TestDto> upload(@RequestParam("path") String urlPath
-            //, @RequestParam("file") MultipartFile file
+            , @RequestParam("file") MultipartFile file
             , @AuthenticationPrincipal UserDetailsImpl user) {
-        //String contentType = file.getContentType(); // браузер уже определил тип пока закомменчу, можно сохранить тип из запроса в бд минио
-//пост метод, который должен по идее запихнуть
-// мультипарт
-// , контент тайп
-// , путь и мб что-то ещё в какое-то дто
-        ResourcePath resourcePath = ResourcePath.parseUserDirectory(user.getId(),urlPath);
-        String a = resourcePath.getRootPath();
-        String b = resourcePath.parentPath();
-        String c = resourcePath.getRelativePath();
-        String d = resourcePath.getName();
-        String e = resourcePath.getFullPath();
-        ResourceType f = resourcePath.getType();
-        boolean g = resourcePath.isRoot();
-        boolean h = resourcePath.isDirectory();
-        TestDto t = new TestDto(a,b,c,d,e,f,g,h);
-        return ResponseEntity.ok(t);
+        long size = file.getSize();
+        String contentType = file.getContentType();// браузер уже определил тип
+        ResourcePath resourcePath = ResourcePath.parseUserDirectory(user.getId(), urlPath);
+        ResourceUploadRequestDto dto = new ResourceUploadRequestDto(file, resourcePath, size);
+
+        int a = 123;
+        resourceService.uploadResource(dto);
+
+
+
+        return null;
     }
 
 /*

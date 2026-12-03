@@ -1,6 +1,9 @@
 package com.github.petrovyegor.cloudfilestorage.repository;
 
+import com.github.petrovyegor.cloudfilestorage.model.ResourceMetadata;
+
 import java.io.InputStream;
+import java.util.Optional;
 
 /*
 ObjectStorage. Интерфейс: перечень операций, которые приложение умеет делать с хранилищем
@@ -10,13 +13,13 @@ ObjectStorage. Интерфейс: перечень операций, котор
 */
 public interface ObjectStorage {
     // Загрузка объекта. Полный путь с префиксом пользователя, например user-eff5629c-1809-457b-b671-f6cd081006a1-files/docs/test.txt,
-    void put(String path, InputStream content, String contentType);
+    void put(String path, InputStream content, long size);
 //
 //    // Поток тела объекта. Вызывающий обязан его закрыть
 //    InputStream get(String path);
 //
-//    // Метаданные одного объекта. Пусто, если ключа нет
-//    Optional<ResourceMetadata> getObjectMetaData(String path);//ObjectInfo. Record с размером, типом и ETag одного объекта. Это результат getObjectMetaData. Вместо StatObjectResponse из SDK сервис получает только нужные поля и не зависит от библиотеки.
+    // Метаданные одного объекта. Пусто, если ключа нет
+    Optional<ResourceMetadata> getObjectMetaData(String path);//ObjectInfo. Record с размером, типом и ETag одного объекта. Это результат getObjectMetaData. Вместо StatObjectResponse из SDK сервис получает только нужные поля и не зависит от библиотеки.
 //
 //    // Только непосредственные дети папки: файлы и подпапки, без содержимого подпапок
 //    List<ResourceEntry> listChildren(String prefix);//ObjectEntry. Record с элементом листинга: ключ, тип (FILE или DIRECTORY), размер. Листинг MinIO возвращает сырые объекты и префиксы подпапок в разной форме. ObjectEntry приводит их к одному виду.

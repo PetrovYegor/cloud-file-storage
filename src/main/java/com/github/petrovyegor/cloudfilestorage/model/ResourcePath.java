@@ -45,7 +45,7 @@ public class ResourcePath {
     }
 
     private static String ownerPrefix(UUID userId) {
-        return "user-" + userId + "-files/";
+        return "user-" + userId + "-files";
     }
 
     //TODO возможно реализовать метод разбивающий relaticePath на сегменты
