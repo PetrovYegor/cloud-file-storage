@@ -149,11 +149,10 @@ GET параметр path - путь к папке, в которую мы за�
             , @RequestParam("file") MultipartFile file
             , @AuthenticationPrincipal UserDetailsImpl user) {
         long size = file.getSize();
-        String contentType = file.getContentType();// браузер уже определил тип
         ResourcePath resourcePath = ResourcePath.parseUserDirectory(user.getId(), urlPath);
         ResourceUploadRequestDto dto = new ResourceUploadRequestDto(file, resourcePath, size);
 
-        resourceService.uploadResource(dto);
+        //resourceService.uploadResource(dto);
         return null;
     }
 

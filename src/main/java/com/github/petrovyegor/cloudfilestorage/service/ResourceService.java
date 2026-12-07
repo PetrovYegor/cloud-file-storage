@@ -2,6 +2,7 @@ package com.github.petrovyegor.cloudfilestorage.service;
 
 import com.github.petrovyegor.cloudfilestorage.dto.ResourceUploadRequestDto;
 import com.github.petrovyegor.cloudfilestorage.exception.ResourceConflictException;
+import com.github.petrovyegor.cloudfilestorage.exception.ResourceTypeException;
 import com.github.petrovyegor.cloudfilestorage.exception.StorageException;
 import com.github.petrovyegor.cloudfilestorage.repository.ObjectStorage;
 import lombok.RequiredArgsConstructor;
@@ -22,10 +23,10 @@ public class ResourceService {
         String fullPath = dto.getResourcePath().getFullPath();
         ensureNotExists(fullPath);
         long size = dto.getSize();
-//
-//        if (path.isDirectory()) { // файл со слешем на конце записался бы как маркер папки
-//            throw new ResourceTypeException("Путь файла не должен заканчиваться слешем");
-//        }
+
+        if (dto.getResourcePath().isDirectory()) { // файл со слешем на конце записался бы как маркер папки
+            throw new ResourceTypeException("Путь файла не должен заканчиваться слешем");
+        }
 
         List<String> pathSegments = dto.getResourcePath().getParentFolders();
         try (InputStream is = dto.getFile().getInputStream()) {

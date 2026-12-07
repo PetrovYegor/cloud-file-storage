@@ -23,17 +23,24 @@ public class ResourcePath {
     //конструктора нет, потому что @Value его сделает со всеми полями
 
     public static ResourcePath parseUserDirectory(UUID userId, String pathFromUrl) {
-        validate(pathFromUrl);
-
         String rootPrefix = ownerPrefix(userId);//рут адрес
-        //требование ТЗ: Путь к папке должен заканчиваться на /.
-        // Это необходимо, чтобы отличить папку и файл с одинаковым названием, которые могут сосуществовать вместе в одной корневой директории
-        if (pathFromUrl.isEmpty()) {//возвращаем объект с рут адресом
+
+        //проверяем, что не пустая строка, либо не содержит одни пробелы
+        //Так мы сразу пресекаем невалидные урлы типа path="            ", а если после пробелов влепят слеш, то на этапе валидации будет ошибка как наличие ведущего слеша
+        if (pathFromUrl.isBlank()) {//возвращаем объект с рут адресом
             return new ResourcePath(rootPrefix, EMPTY_PATH, EMPTY_PATH, ResourceType.DIRECTORY);
         }
 
-        String resourceName = getLastSegment(cutTrailingSlash(pathFromUrl));//
+        //требование ТЗ: Путь к папке должен заканчиваться на /.
+        // Это необходимо, чтобы отличить папку и файл с одинаковым названием, которые могут сосуществовать вместе в одной корневой директории
+
+        validate(pathFromUrl.trim());
+
+        //если есть слеш в конце - он обрежется, иначе строка как есть попадёт в метод getLastSegment
+        //метод берёт подстроку от последнего слеша и до конца (если не находится слеш, возвращается -1), если слеша нет, тогда берёт всё подстроку (например параметр "d" будет "d")
         ResourceType type = pathFromUrl.endsWith("/") ? ResourceType.DIRECTORY : ResourceType.FILE;
+        //String resourceName = getLastSegment(cutTrailingSlash(pathFromUrl));
+        String resourceName = getLastSegment(pathFromUrl);//решил пока убрать обрезание конечного слеша
 
         return new ResourcePath(rootPrefix, pathFromUrl, resourceName, type);
     }
@@ -79,7 +86,7 @@ public class ResourcePath {
         if (!isLengthValid(path)) {
             throw new InvalidResourcePathException("Invalid path length: " + path);
         }
-        if (hasLeadingOrMultipleSlashes(path)) {
+        if (hasLeadingOrMultipleSlashes(path.trim())) {
             throw new InvalidResourcePathException("The \"/\" character appears at the beginning or occurs more than once in a row: " + path);
         }
         if (hasForbiddenSymbols(path)){
