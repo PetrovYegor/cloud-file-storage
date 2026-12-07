@@ -3,6 +3,8 @@ package com.github.petrovyegor.cloudfilestorage.model;
 import com.github.petrovyegor.cloudfilestorage.exception.InvalidResourcePathException;
 import lombok.Value;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 
 @Value
@@ -14,19 +16,23 @@ public class ResourcePath {
     ResourceType type;
     private static final int MAX_LENGTH = 512;//лимит длины пути
     private static final String EMPTY_PATH = "";
+    private static final String FORBIDDEN_SYMBOLS = ":|<>*?\\;\"";
+    private static final String SLASH = "/";
+    private static final String DOUBLE_SLASH = "//";
 
     //конструктора нет, потому что @Value его сделает со всеми полями
 
     public static ResourcePath parseUserDirectory(UUID userId, String pathFromUrl) {
         validate(pathFromUrl);
 
-        String rootPrefix = ownerPrefix(userId);
-
-        if (pathFromUrl.isEmpty()) {
+        String rootPrefix = ownerPrefix(userId);//рут адрес
+        //требование ТЗ: Путь к папке должен заканчиваться на /.
+        // Это необходимо, чтобы отличить папку и файл с одинаковым названием, которые могут сосуществовать вместе в одной корневой директории
+        if (pathFromUrl.isEmpty()) {//возвращаем объект с рут адресом
             return new ResourcePath(rootPrefix, EMPTY_PATH, EMPTY_PATH, ResourceType.DIRECTORY);
         }
 
-        String resourceName = getLastSegment(cutTrailingSlash(pathFromUrl));
+        String resourceName = getLastSegment(cutTrailingSlash(pathFromUrl));//
         ResourceType type = pathFromUrl.endsWith("/") ? ResourceType.DIRECTORY : ResourceType.FILE;
 
         return new ResourcePath(rootPrefix, pathFromUrl, resourceName, type);
@@ -34,6 +40,19 @@ public class ResourcePath {
 
     public String getFullPath() {
         return rootPath + relativePath;
+    }
+
+//    public List<String> getPathSegments(){
+//        return Arrays.asList(getFullPath().split(SLASH));
+//    }
+
+    private String getParentPath(){
+        int lastSlashIndex = getFullPath().lastIndexOf(SLASH);
+        return getFullPath().substring(0, lastSlashIndex + 1);
+    }
+
+    public List<String> getParentFolders(){
+        return Arrays.asList(getParentPath().split(SLASH));
     }
 
     public boolean isDirectory() {
@@ -45,16 +64,14 @@ public class ResourcePath {
     }
 
     private static String ownerPrefix(UUID userId) {
-        return "user-" + userId + "-files";
+        return "user-" + userId + "-files/";
     }
-
-    //TODO возможно реализовать метод разбивающий relaticePath на сегменты
 
     // Путь родительской папки от корня пользователя.
     // Для docs/sub/a.txt это docs/sub/, для a.txt это пустая строка
     public String parentPath() {
         String body = cutTrailingSlash(relativePath);
-        int idx = body.lastIndexOf('/');
+        int idx = body.lastIndexOf(SLASH);
         return idx < 0 ? EMPTY_PATH : body.substring(0, idx + 1);
     }
 
@@ -65,14 +82,17 @@ public class ResourcePath {
         if (hasLeadingOrMultipleSlashes(path)) {
             throw new InvalidResourcePathException("The \"/\" character appears at the beginning or occurs more than once in a row: " + path);
         }
+        if (hasForbiddenSymbols(path)){
+            throw new InvalidResourcePathException("The path to the resource contains invalid characters :|<>*?\\;\" .Received path  " + path);
+        }
     }
 
-    private static String cutTrailingSlash(String path) {
-        return path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
+    private static String cutTrailingSlash(String path) {//если заканчиваеется на слеш на конце, то он обрезается, иначе строка возвращается как есть
+        return path.endsWith(SLASH) ? path.substring(0, path.length() - 1) : path;
     }
 
-    private static String getLastSegment(String path) {
-        return path.substring(path.lastIndexOf("/") + 1);
+    private static String getLastSegment(String path) {//находим индекс последнего слеша, прибавляем 1 и берём подстроку до конца
+        return path.substring(path.lastIndexOf(SLASH) + 1);
     }
 
     private static boolean isLengthValid(String path) {
@@ -80,6 +100,13 @@ public class ResourcePath {
     }
 
     private static boolean hasLeadingOrMultipleSlashes(String source) {
-        return source.startsWith("/") || source.contains("//");
+        return source.startsWith(SLASH) || source.contains(DOUBLE_SLASH);
+    }
+
+    private static boolean hasForbiddenSymbols(String path) {
+        for (int i = 0; i < path.length(); i++) {
+            if (FORBIDDEN_SYMBOLS.indexOf(path.charAt(i)) >= 0) return true;
+        }
+        return false;
     }
 }

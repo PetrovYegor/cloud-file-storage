@@ -153,11 +153,7 @@ GET параметр path - путь к папке, в которую мы за�
         ResourcePath resourcePath = ResourcePath.parseUserDirectory(user.getId(), urlPath);
         ResourceUploadRequestDto dto = new ResourceUploadRequestDto(file, resourcePath, size);
 
-        int a = 123;
         resourceService.uploadResource(dto);
-
-
-
         return null;
     }
 

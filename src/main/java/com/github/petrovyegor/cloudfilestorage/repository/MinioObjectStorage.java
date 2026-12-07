@@ -3,13 +3,12 @@ package com.github.petrovyegor.cloudfilestorage.repository;
 import com.github.petrovyegor.cloudfilestorage.dto.MinioProperties;
 import com.github.petrovyegor.cloudfilestorage.exception.StorageException;
 import com.github.petrovyegor.cloudfilestorage.model.ResourceMetadata;
-import io.minio.MinioClient;
-import io.minio.PutObjectArgs;
-import io.minio.StatObjectArgs;
-import io.minio.StatObjectResponse;
+import io.minio.*;
 import io.minio.errors.ErrorResponseException;
+import io.minio.messages.Item;
 import org.springframework.stereotype.Component;
 
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.Optional;
 
@@ -20,8 +19,8 @@ ResourceService. Адаптер: реализация ObjectStorage через M
 public class MinioObjectStorage implements ObjectStorage {
     private final MinioClient client;
     private final String bucket;
-    private static final long UNKNOWN_SIZE = -1L;
-    private static final long PART_SIZE_10_MIB = 10L * 1024 * 1024; // 10 МиБ
+    private static final long FOLDER_SIZE = 0L;
+    private static final long MINIO_AUTO_DECISION_UPLOAD_SIZE = -1L;
     //private final Duration presignedTtl;//TODO скорее всего не понадобится
 
     MinioObjectStorage(MinioClient client, MinioProperties props) {
@@ -31,7 +30,7 @@ public class MinioObjectStorage implements ObjectStorage {
     }
 
     @Override
-    //почему использую objectSize -1 смотреть в обсидиане "Загрузка файлов putObject, аргументы -1 и тд"
+    // Upload known sized input stream.
     public void put(String path, InputStream inputStream, long size) {
         // Upload unknown sized input stream.
         //MediaType.
@@ -40,11 +39,26 @@ public class MinioObjectStorage implements ObjectStorage {
                     PutObjectArgs.builder()
                             .bucket(bucket)
                             .object(path) // полный ключ, например user-{id}-files/docs/test.txt
-                            .stream(inputStream, size, PART_SIZE_10_MIB)
+                            .stream(inputStream, size, MINIO_AUTO_DECISION_UPLOAD_SIZE)
                             //.contentType(contentType)// MIME-тип, хранится как метаданные объекта
                             .build());
         } catch (Exception e) {
             throw new StorageException("Failed to save object " + path, e);
+        }
+    }
+
+    // Create object ends with '/' (also called as folder or directory).
+    public void createFolder(String path) {
+        try {
+            client.putObject(
+                    PutObjectArgs.builder()
+                            .bucket(bucket)
+                            .object(path)
+                            //.stream(inputStream, FOLDER_SIZE, MINIO_AUTO_DECISION_UPLOAD_SIZE)
+                            .stream(new ByteArrayInputStream(new byte[]{}), FOLDER_SIZE, MINIO_AUTO_DECISION_UPLOAD_SIZE)
+                            .build());
+        } catch (Exception e) {
+            throw new StorageException("Failed to create folder " + path, e);
         }
     }
 
@@ -94,12 +108,17 @@ public class MinioObjectStorage implements ObjectStorage {
                     .object(path)
                     .build());
             return Optional.of(new ResourceMetadata(response.size(), response.contentType(), response.etag()));
+        } catch (ErrorResponseException e) {
+            if (isNotFound(e)) {
+                return Optional.empty();
+            }
+            throw new StorageException("Metadata error " + path, e);
         } catch (Exception e) {
             throw new StorageException("Metadata error " + path, e);
         }
     }
 
-//    // 3. МЕТАДАННЫЕ (без скачивания тела)
+    //    // 3. МЕТАДАННЫЕ (без скачивания тела)
 //    @Override
 //    public Optional<com.github.petrovyegor.cloudfilestorage.model.ResourceMetadata> getObjectMetaData(String path) {
 //        try {
@@ -145,11 +164,26 @@ public class MinioObjectStorage implements ObjectStorage {
 //        }
 //    }
 //
-//    @Override
-//    public boolean hasObjects(String prefix) {
-//        return false;
-//    }
-//
+// 5. ПРОВЕРКА СУЩЕСТВОВАНИЯ ПАПКИ (есть ли хоть один объект под префиксом)
+    @Override
+    public boolean hasObjects(String prefix) {
+        try {
+            for (Result<Item> r : client.listObjects(ListObjectsArgs.builder()
+                    .bucket(bucket)
+                    .prefix(prefix)     // префикс с слешем на конце, чтобы docs/ не совпал с docs2/
+                    .recursive(true)    // искать на любой глубине
+                    .maxKeys(1)         // достаточно одного результата
+                    .build())) {
+                r.get();
+                return true;
+            }
+            return false;
+        } catch (Exception e) {
+            throw new StorageException("Ошибка проверки папки " + prefix, e);
+        }
+    }
+
+    //
 //    @Override
 //    public void delete(String path) {
 //
@@ -167,8 +201,8 @@ public class MinioObjectStorage implements ObjectStorage {
 //
 //    // Объекта с таким ключом нет. Для HEAD-запроса (statObject) MinIO не отдаёт тело ответа,
 //    // поэтому код может быть NoSuchObject. Проверяем оба варианта
-//    private static boolean isNotFound(ErrorResponseException e) {
-//        String code = e.errorResponse().code();
-//        return "NoSuchKey".equals(code) || "NoSuchObject".equals(code);
-//    }
+    private static boolean isNotFound(ErrorResponseException e) {
+        String code = e.errorResponse().code();
+        return "NoSuchKey".equals(code) || "NoSuchObject".equals(code);
+    }
 }
