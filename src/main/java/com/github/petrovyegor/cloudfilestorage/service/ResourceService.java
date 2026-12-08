@@ -44,20 +44,19 @@ public class ResourceService {
         }
     }
 
-    private boolean isPathExists(String path) {
-        String pathWithoutSlash = path;
-        String pathWithSlash = path + SLASH;
+    private boolean isPathExists(String pathWithSlash) {
+        int lastSlashIndex = pathWithSlash.lastIndexOf(SLASH);
+        String pathWithoutSlash = pathWithSlash.substring(0, lastSlashIndex);
         return storage.getObjectMetaData(pathWithoutSlash).isPresent() || storage.getObjectMetaData(pathWithSlash).isPresent();
-
     }
 
+    //папки будет всегда создаваться со слешем в конце, не будет ни одной папки без слеша в конце
     private void createFoldersIfMissing(List<String> folders) {
         StringBuilder path = new StringBuilder();
         for (String folder : folders) {
             path.append(folder).append(SLASH);
-            String folderPath = path.toString();
-            if (!isPathExists(folderPath)) {
-                storage.createFolder(folderPath);
+            if (!isPathExists(path.toString())) {
+                storage.createFolder(path.toString());
             }
         }
     }
