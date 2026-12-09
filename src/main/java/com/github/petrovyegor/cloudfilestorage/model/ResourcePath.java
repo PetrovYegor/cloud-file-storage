@@ -13,7 +13,7 @@ public class ResourcePath {
     String rootPath;
     String relativePath;
     String name;
-    ResourceType type;
+    //ResourceType type;
     private static final int MAX_LENGTH = 512;//лимит длины пути
     private static final String EMPTY_PATH = "";
     private static final String FORBIDDEN_SYMBOLS = ":|<>*?\\;\"";
@@ -28,7 +28,8 @@ public class ResourcePath {
         //проверяем, что не пустая строка, либо не содержит одни пробелы
         //Так мы сразу пресекаем невалидные урлы типа path="            ", а если после пробелов влепят слеш, то на этапе валидации будет ошибка как наличие ведущего слеша
         if (pathFromUrl.isBlank()) {//возвращаем объект с рут адресом
-            return new ResourcePath(rootPrefix, EMPTY_PATH, EMPTY_PATH, ResourceType.DIRECTORY);
+            //return new ResourcePath(rootPrefix, EMPTY_PATH, EMPTY_PATH, ResourceType.DIRECTORY);
+            return new ResourcePath(rootPrefix, EMPTY_PATH, EMPTY_PATH);
         }
 
         //требование ТЗ: Путь к папке должен заканчиваться на /.
@@ -38,20 +39,17 @@ public class ResourcePath {
 
         //если есть слеш в конце - он обрежется, иначе строка как есть попадёт в метод getLastSegment
         //метод берёт подстроку от последнего слеша и до конца (если не находится слеш, возвращается -1), если слеша нет, тогда берёт всё подстроку (например параметр "d" будет "d")
-        ResourceType type = pathFromUrl.endsWith("/") ? ResourceType.DIRECTORY : ResourceType.FILE;
+        //ResourceType type = pathFromUrl.endsWith("/") ? ResourceType.DIRECTORY : ResourceType.FILE;
         //String resourceName = getLastSegment(cutTrailingSlash(pathFromUrl));
         String resourceName = getLastSegment(pathFromUrl);//решил пока убрать обрезание конечного слеша
 
-        return new ResourcePath(rootPrefix, pathFromUrl, resourceName, type);
+        //return new ResourcePath(rootPrefix, pathFromUrl, resourceName, type);
+        return new ResourcePath(rootPrefix, pathFromUrl, resourceName);
     }
 
     public String getFullPath() {
         return rootPath + relativePath;
     }
-
-//    public List<String> getPathSegments(){
-//        return Arrays.asList(getFullPath().split(SLASH));
-//    }
 
     private String getParentPath(){
         int lastSlashIndex = getFullPath().lastIndexOf(SLASH);
@@ -62,9 +60,9 @@ public class ResourcePath {
         return Arrays.asList(getParentPath().split(SLASH));
     }
 
-    public boolean isDirectory() {
-        return type == ResourceType.DIRECTORY;
-    }
+//    public boolean isDirectory() {
+//        return type == ResourceType.DIRECTORY;
+//    }
 
     public boolean isRoot() {
         return relativePath.isEmpty();

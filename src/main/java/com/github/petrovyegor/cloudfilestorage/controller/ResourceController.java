@@ -3,6 +3,7 @@ package com.github.petrovyegor.cloudfilestorage.controller;
 import com.github.petrovyegor.cloudfilestorage.dto.ResourceUploadRequestDto;
 import com.github.petrovyegor.cloudfilestorage.dto.TestDto;
 import com.github.petrovyegor.cloudfilestorage.model.ResourcePath;
+import com.github.petrovyegor.cloudfilestorage.model.StorageResource;
 import com.github.petrovyegor.cloudfilestorage.security.UserDetailsImpl;
 import com.github.petrovyegor.cloudfilestorage.service.ResourceService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +14,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @RestController//Контроллер, возвращающий данные (JSON), а не view
 @RequestMapping("api/resource")//Базовый путь для всего контроллера
@@ -146,13 +150,21 @@ GET параметр path - путь к папке, в которую мы за�
  */
     @PostMapping()
     public ResponseEntity<TestDto> upload(@RequestParam("path") String urlPath
-            , @RequestParam("file") MultipartFile file
+            //, @RequestParam("file") MultipartFile file
+            , @RequestParam("file") List<MultipartFile> files
             , @AuthenticationPrincipal UserDetailsImpl user) {
-        long size = file.getSize();
-        ResourcePath resourcePath = ResourcePath.parseUserDirectory(user.getId(), urlPath);
-        ResourceUploadRequestDto dto = new ResourceUploadRequestDto(file, resourcePath, size);
+        List<StorageResource> resources = new ArrayList<>();
+        for (MultipartFile file : files){
+            long size = file.getSize();
+            String relative = file.getOriginalFilename();
+            String combined = urlPath.isBlank() ? relative : urlPath + "/" + relative;//TODO слеш вынести в константу или в метод утильный какой-то
+            ResourcePath resourcePath = ResourcePath.parseUserDirectory(user.getId(), combined);
+            resources.add(new StorageResource(file,resourcePath, size));
 
-        //resourceService.uploadResource(dto);
+        }
+        //либо лист
+        ResourceUploadRequestDto dto = new ResourceUploadRequestDto(user.getId(), resources);
+        resourceService.uploadResource(dto);
         return null;
     }
 

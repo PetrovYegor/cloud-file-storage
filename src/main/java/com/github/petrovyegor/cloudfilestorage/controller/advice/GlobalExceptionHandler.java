@@ -1,5 +1,6 @@
 package com.github.petrovyegor.cloudfilestorage.controller.advice;
 
+import com.github.petrovyegor.cloudfilestorage.exception.ResourceConflictException;
 import com.github.petrovyegor.cloudfilestorage.exception.UserNameAlreadyExistsException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -75,4 +76,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("message", "Unexpected error. We're sorry, but an unexpected error has occurred. Please try again later"));
     }
     //Для случая, когда осуществляется вход по неправильному логину или паролю ГПТ сказал лучше оставить стандартный жсон, который формируется СС конфигом "message": "Unauthorized"
+
+    //-----------------------------------Ресурсы----------------------
+    //409 HttpStatus.CONFLICT пользователь существует
+    @ExceptionHandler(ResourceConflictException.class)
+    public ResponseEntity<Map<String, String>> handleUsernameExists(ResourceConflictException ex) {
+        log.warn("Upload error: {}", ex.getMessage(), ex);
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "Upload error. " + ex.getMessage()));
+    }
 }
