@@ -13,7 +13,7 @@ ObjectStorage. Интерфейс: перечень операций, котор
 */
 public interface ObjectStorage {
     // Загрузка объекта. Полный путь с префиксом пользователя, например user-eff5629c-1809-457b-b671-f6cd081006a1-files/docs/test.txt,
-    void put(String path, InputStream content, long size);
+    boolean putIfAbsent(String path, InputStream content, long size);
 //
 //    // Поток тела объекта. Вызывающий обязан его закрыть
 //    InputStream get(String path);

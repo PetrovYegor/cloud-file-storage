@@ -22,6 +22,7 @@ import java.util.List;
 @RequestMapping("api/resource")//Базовый путь для всего контроллера
 public class ResourceController {
     private final ResourceService resourceService;
+    private static final String SLASH = "/";
 
     @Autowired
     public ResourceController(ResourceService resourceService) {
@@ -157,7 +158,7 @@ GET параметр path - путь к папке, в которую мы за�
         for (MultipartFile file : files){
             long size = file.getSize();
             String relative = file.getOriginalFilename();
-            String combined = urlPath.isBlank() ? relative : urlPath + "/" + relative;//TODO слеш вынести в константу или в метод утильный какой-то
+            String combined = urlPath.isBlank() ? relative : urlPath + SLASH + relative;
             ResourcePath resourcePath = ResourcePath.parseUserDirectory(user.getId(), combined);
             resources.add(new StorageResource(file,resourcePath, size));
 

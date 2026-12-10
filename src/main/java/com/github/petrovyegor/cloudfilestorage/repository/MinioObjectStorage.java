@@ -3,6 +3,7 @@ package com.github.petrovyegor.cloudfilestorage.repository;
 import com.github.petrovyegor.cloudfilestorage.dto.MinioProperties;
 import com.github.petrovyegor.cloudfilestorage.exception.StorageException;
 import com.github.petrovyegor.cloudfilestorage.model.ResourceMetadata;
+import com.google.common.collect.ImmutableMultimap;
 import io.minio.*;
 import io.minio.errors.ErrorResponseException;
 import io.minio.messages.Item;
@@ -19,9 +20,12 @@ ResourceService. Адаптер: реализация ObjectStorage через M
 public class MinioObjectStorage implements ObjectStorage {
     private final MinioClient client;
     private final String bucket;
+    private final String IF_NONE_MATCH = "If-None-Match";
+    private final String IF_NONE_MATCH_ANY = "*";
     private static final long FOLDER_SIZE = 0L;
     private static final long MINIO_AUTO_DECISION_UPLOAD_SIZE = -1L;
-    //private final Duration presignedTtl;//TODO скорее всего не понадобится
+    private static final int HTTP_PRECONDITION_FAILED = 412; //ключ уже занят
+    private static final int HTTP_CONFLICT = 409; //параллельная запись того же ключа
 
     MinioObjectStorage(MinioClient client, MinioProperties props) {
         this.client = client;
@@ -30,8 +34,8 @@ public class MinioObjectStorage implements ObjectStorage {
     }
 
     @Override
-    // Upload known sized input stream.
-    public void put(String path, InputStream inputStream, long size) {
+    //Если объект уже есть по пути, то он не будет записан. Это включается хидером,помогает при гонке и конфликте,если уже существует файл. Без него бы файл перезаписывался
+    public boolean putIfAbsent(String path, InputStream inputStream, long size) {
         // Upload unknown sized input stream.
         //MediaType.
         try {
@@ -41,7 +45,17 @@ public class MinioObjectStorage implements ObjectStorage {
                             .object(path) // полный ключ, например user-{id}-files/docs/test.txt
                             .stream(inputStream, size, MINIO_AUTO_DECISION_UPLOAD_SIZE)
                             //.contentType(contentType)// MIME-тип, хранится как метаданные объекта
+                            // Заголовок If-None-Match: * добавляется к PUT-запросу.
+                            // ImmutableMultimap.of создаёт неизменяемый мультимап из одной пары
+                            .extraHeaders(ImmutableMultimap.of(IF_NONE_MATCH, IF_NONE_MATCH_ANY))
                             .build());
+            return true;
+        } catch (ErrorResponseException e) {
+            int status = e.response().code(); // HTTP-статус ответа MinIO
+            if (status == HTTP_PRECONDITION_FAILED || status == HTTP_CONFLICT){
+                return false;// ключ занят или его пишет параллельный запрос
+            }
+            throw new StorageException("Failed to save object " + path, e);
         } catch (Exception e) {
             throw new StorageException("Failed to save object " + path, e);
         }
